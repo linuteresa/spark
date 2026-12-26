@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { GoogleSignInButton } from '@/components/ui/google-sign-in-button';
-import { WaveBackground } from '@/components/ui/wave-background';
+//import { WaveBackground } from '@/components/ui/wave-background';
 import { HomeTheme } from '@/constants/palette';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-context';
@@ -26,13 +26,20 @@ export function SignInScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.hero}>
-        <Image source={require('@/assets/images/login/spark-logo.png')} style={styles.logo} resizeMode="contain" />
-        <ThemedText type="title" style={{ color: HomeTheme.accent }}>
+        <Image
+          source={require('@/assets/images/login/logo-login.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+
+        <ThemedText type="title" style={styles.sparkTitle}>
           SPARK
         </ThemedText>
+
         <ThemedText type="subtitle" style={styles.tagline}>
           One check-in away from a spark
         </ThemedText>
+
         <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
           Your one-stop shop for a mental reset.
         </ThemedText>
@@ -43,11 +50,7 @@ export function SignInScreen() {
           onPress={() => setShowLogin(true)}
           style={styles.getStartedButton}
           testID="get-started-button">
-          <Image
-            source={require('@/assets/images/login/get-started-button.png')}
-            style={styles.getStartedImage}
-            resizeMode="contain"
-          />
+            <ThemedText style={styles.getStartedText}>Get Started</ThemedText>
         </Pressable>
       ) : (
         <View style={styles.loginCard}>
@@ -59,8 +62,11 @@ export function SignInScreen() {
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
         </View>
       )}
-
-      <WaveBackground style={styles.cloudBackground} />
+      <Image
+        source={require('@/assets/images/login/cloud-login.png')}
+        style={styles.cloudBackground}
+        resizeMode="stretch"
+      />
     </SafeAreaView>
   );
 }
@@ -68,43 +74,77 @@ export function SignInScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    backgroundColor: '#FCFAF7',
   },
   hero: {
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.one,
+    justifyContent: 'flex-start',
+    paddingHorizontal: 16,
+    paddingTop: 0,
+    gap: 0,
   },
   logo: {
-    width: 96,
-    height: 96,
-    marginBottom: Spacing.two,
+    width: '100%',
+    aspectRatio: 1,
+    maxWidth: 390,
+    marginBottom: 0,
+    marginTop: 10,
+  },
+  sparkTitle: {
+    fontSize: 48,
+    lineHeight: 56,
+    fontWeight: '700',
+    color: '#78A3E7',
+    backgroundColor: '#FCFAF7',
+    marginTop: -105,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    zIndex: 1,
   },
   tagline: {
     textAlign: 'center',
-    marginTop: Spacing.two,
+    color: '#4478BF',
+    fontSize: 24,
+    fontWeight: '600',
+    lineHeight: 28,
+    marginTop: 50,
+    maxWidth: 280,
   },
   subtitle: {
     textAlign: 'center',
+    color: '#4478BF',
+    fontSize: 14,
+    fontWeight: '400',
+    lineHeight: 20,
+    marginTop: 24,
   },
   getStartedButton: {
     alignSelf: 'center',
-    marginBottom: Spacing.six,
+    marginTop: 32,
+    backgroundColor: '#E8EFF9',
+    borderColor: '#4478BF',
+    borderWidth: 2,
+    borderRadius: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
     zIndex: 1,
   },
-  getStartedImage: {
-    width: 180,
-    height: 52,
-  },
+  getStartedText: {
+    color: '#4478BF',
+    fontSize: 22,
+    fontWeight: '600',
+    lineHeight: 28,
+  }, 
   loginCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: Spacing.four,
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 20,
     marginHorizontal: Spacing.four,
     marginBottom: Spacing.six,
     gap: Spacing.two,
+    marginTop: 40,
     zIndex: 1,
     shadowColor: '#000',
     shadowOpacity: 0.1,
@@ -131,7 +171,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     width: '100%',
-    height: 260,
+    height: '55%',
     zIndex: -1,
   },
 });
