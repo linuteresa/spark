@@ -1,4 +1,11 @@
 import { DefaultTheme, Slot, ThemeProvider } from 'expo-router';
+import {
+  useFonts,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { SignInScreen } from '@/components/sign-in-screen';
@@ -24,6 +31,21 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  });
+
+    if (!fontsLoaded && !fontError) {
+    return (
+      <ThemedView style={styles.center}>
+        <ActivityIndicator size="large" />
+      </ThemedView>
+    );
+  }
+
   return (
     <ThemeProvider value={DefaultTheme}>
       <AuthProvider>

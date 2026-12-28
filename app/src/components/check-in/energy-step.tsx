@@ -23,7 +23,7 @@ export function EnergyStep({ value, onChange, onNext, onBack }: EnergyStepProps)
   return (
     <View style={styles.container}>
       <ThemedText type="subtitle" style={styles.heading}>
-        What's your energy level right now?
+        What&apos;s your energy level right now?
       </ThemedText>
 
       {ENERGY_LEVELS.map((level) => (
@@ -44,6 +44,8 @@ export function EnergyStep({ value, onChange, onNext, onBack }: EnergyStepProps)
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.three,
+    paddingHorizontal: 40,
+    paddingTop: 30,
   },
   heading: {
     textAlign: 'center',

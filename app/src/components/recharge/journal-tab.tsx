@@ -12,9 +12,8 @@ import { EMOTIONS, type Emotion, type JournalEntry } from '@/lib/types';
 const PROMPTS: Record<Emotion, string> = {
   anxious: "What's the smallest part of this you could name right now?",
   sad: 'What would feel gentle to do for yourself today?',
-  foggy: 'What is one thing you know for sure right now?',
-  restless: "What's pulling at your attention today?",
-  okay: 'What went okay today, specifically?',
+  frustrated: 'What is frustrating you, and what could help?',
+  calm: 'What is helping you feel peaceful today?',
   happy: "What's one thing you want to remember about today?",
 };
 

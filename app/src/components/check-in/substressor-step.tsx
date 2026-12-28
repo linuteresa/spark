@@ -29,7 +29,6 @@ export function SubstressorStep({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
     supabase
       .from('sub_stressors')
       .select('*')
@@ -74,6 +73,8 @@ export function SubstressorStep({
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.three,
+    paddingHorizontal: 40,
+    paddingTop: 30,
   },
   heading: {
     textAlign: 'center',

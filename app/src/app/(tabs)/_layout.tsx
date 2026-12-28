@@ -47,7 +47,9 @@ export default function TabsLayout() {
 
         tabBarLabelStyle: {
           marginTop: 4,
-          fontSize: 10,},
+          fontSize: 10,
+          fontFamily: 'PlusJakartaSans_500Medium',
+        },
       }}>
       <Tabs.Screen
         name="check-in"

@@ -34,36 +34,38 @@ const styles = StyleSheet.create({
   small: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: 500,
+    fontFamily: 'PlusJakartaSans_400Regular',
   },
   smallBold: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: 700,
+    fontFamily: 'PlusJakartaSans_700Bold',
   },
   default: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: 500,
+    fontFamily: 'PlusJakartaSans_500Medium',
   },
   title: {
     fontSize: 48,
-    fontWeight: 600,
+    fontFamily: 'PlusJakartaSans_600SemiBold',
     lineHeight: 52,
   },
   subtitle: {
     fontSize: 32,
     lineHeight: 44,
-    fontWeight: 600,
+    fontFamily: 'PlusJakartaSans_600SemiBold',
   },
   link: {
     lineHeight: 30,
     fontSize: 14,
+    fontFamily: 'PlusJakartaSans_400Regular',
   },
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
     color: '#3c87f7',
+    fontFamily: 'PlusJakartaSans_400Regular',
   },
   code: {
     fontFamily: Fonts.mono,
