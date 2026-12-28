@@ -13,9 +13,23 @@ interface SelectableOptionProps {
 export function SelectableOption({ label, description, selected, onPress }: SelectableOptionProps) {
   return (
     <Pressable onPress={onPress} style={[styles.option, selected ? styles.optionSelected : styles.optionIdle]}>
-      <ThemedText type={description ? 'smallBold' : 'default'}>{label}</ThemedText>
+      <ThemedText
+        type={description ? 'smallBold' : 'default'}
+        style={{
+          color: selected ? '#FFFFFF' : '#000000',
+          textAlign: 'left',
+        }}
+      >
+        {label}
+      </ThemedText>
       {description && (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText
+          type="small"
+          style={{
+            color: selected ? '#FFFFFF' : '#000000',
+            fontWeight: 'normal',
+          }}
+        >
           {description}
         </ThemedText>
       )}
@@ -28,14 +42,14 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.four,
     padding: Spacing.three,
     gap: Spacing.half,
-    borderWidth: 2,
+    borderWidth: 1,
   },
   optionIdle: {
-    backgroundColor: '#F5F6F8',
-    borderColor: 'transparent',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#0068D9',
   },
   optionSelected: {
-    backgroundColor: '#EAF1FE',
-    borderColor: '#5B8DEF',
+    backgroundColor: '#0068D9',
+    borderColor: '#0068D9',
   },
 });

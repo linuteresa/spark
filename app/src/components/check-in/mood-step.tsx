@@ -21,6 +21,18 @@ export function MoodStep({ value, onChange, onNext }: MoodStepProps) {
       <ThemedText type="subtitle" style={styles.heading}>
         How are you feeling today?
       </ThemedText>
+       <ThemedText
+        style={[
+          styles.heading,
+          {
+            fontSize: 14,
+            fontWeight: 'normal',
+            lineHeight: 20,
+          },
+        ]}
+      >
+        If you&apos;re feeling multiple emotions, which one feels strongest?
+      </ThemedText>
 
       <EmotionWheel value={value} onChange={onChange} />
 
@@ -33,7 +45,9 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacing.four,
   },
+
   heading: {
     textAlign: 'center',
+    paddingHorizontal: 24,
   },
 });

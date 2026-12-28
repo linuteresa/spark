@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Image, View, ScrollView } from 'react-native';
 
 import { EnergyStep } from '@/components/check-in/energy-step';
 import { MoodStep } from '@/components/check-in/mood-step';
@@ -13,6 +13,8 @@ import { supabase } from '@/lib/supabase';
 import type { Emotion, EnergyLevel, Pillar } from '@/lib/types';
 
 type Step = 'mood' | 'energy' | 'pillar' | 'substressor';
+
+const STEPS = ['mood', 'energy', 'pillar', 'substressor'];
 
 export default function CheckInScreen() {
   const router = useRouter();
@@ -53,7 +55,32 @@ export default function CheckInScreen() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scroll={false}>
+      <View style={styles.clouds} pointerEvents="none">
+        <Image
+          source={require('@/assets/images/check-in/clouds-check-in.png')}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="contain"
+          accessible={false}
+        />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+      <View style={styles.progressContainer}>
+        {STEPS.map((stepName, index) => (
+          <View
+            key={stepName}
+            style={[
+              styles.progressDot,
+              index <= STEPS.indexOf(step) && styles.activeDot,
+            ]}
+          />
+        ))}
+      </View>
+
       {step === 'mood' && (
         <MoodStep value={emotion} onChange={setEmotion} onNext={() => setStep('energy')} />
       )}
@@ -86,6 +113,7 @@ export default function CheckInScreen() {
       {error && (
         <ThemedText style={styles.error}>{error}</ThemedText>
       )}
+      </ScrollView>
     </ScreenContainer>
   );
 }
@@ -94,5 +122,42 @@ const styles = StyleSheet.create({
   error: {
     color: '#cf222e',
     marginTop: Spacing.two,
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 110,
+  },
+
+  clouds: {
+    position: 'absolute',
+    bottom: '-80%',
+    left: 0,
+    right: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 1,
+    transform: [{ scale: 1.8 }],
+    transformOrigin: 'center bottom',
+  },
+
+  progressContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    paddingTop: 40,
+  },
+
+  progressDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+  },
+
+  activeDot: {
+    backgroundColor: '#0068D9',
+    borderColor: '#0068D9',
   },
 });

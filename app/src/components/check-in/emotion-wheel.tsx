@@ -1,36 +1,20 @@
-import { useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import {
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { EmotionCharacter } from '@/components/emotions/emotion-character';
 import { ThemedText } from '@/components/themed-text';
 import { HomeTheme } from '@/constants/palette';
-import { Spacing } from '@/constants/theme';
 import { EMOTIONS, type Emotion } from '@/lib/types';
 
-const WHEEL_WIDTH = 320;
-const WHEEL_HEIGHT = WHEEL_WIDTH * (233 / 453);
-const RADIUS = WHEEL_WIDTH / 2;
-const ICON_ARC_RADIUS = RADIUS * 0.82;
-const ICON_SIZE = 48;
-const ICON_SIZE_SELECTED = 56;
-const KNOB_SIZE = 28;
-
-export function angleForIndex(index: number, total: number) {
-  return 180 - (index + 0.5) * (180 / total);
-}
-
-export function indexForAngle(angleDeg: number, total: number) {
-  const clamped = Math.max(0, Math.min(180, angleDeg));
-  const index = Math.floor((180 - clamped) / (180 / total));
-  return Math.max(0, Math.min(total - 1, index));
-}
-
-function positionFor(angleDeg: number, radius: number, size: number) {
-  const angleRad = (angleDeg * Math.PI) / 180;
-  const x = RADIUS + radius * Math.cos(angleRad);
-  const y = RADIUS - radius * Math.sin(angleRad);
-  return { left: x - size / 2, top: y - size / 2 };
-}
+const ITEM_WIDTH = 150;
+const SELECTED_SIZE = 150;
+const UNSELECTED_SIZE = 100;
 
 interface EmotionWheelProps {
   value: Emotion | null;
@@ -38,102 +22,88 @@ interface EmotionWheelProps {
 }
 
 export function EmotionWheel({ value, onChange }: EmotionWheelProps) {
-  const containerRef = useRef<View>(null);
-  const originRef = useRef({ x: 0, y: 0 });
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const [dragging, setDragging] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
 
-  const selectedIndex = value ? EMOTIONS.findIndex((e) => e.value === value) : -1;
-  const selected = selectedIndex >= 0 ? EMOTIONS[selectedIndex] : undefined;
-  const knobAngle = selectedIndex >= 0 ? angleForIndex(selectedIndex, EMOTIONS.length) : 90;
+  const carouselWidth = Math.min(width - 48, 400);
+  const sidePadding = (carouselWidth - ITEM_WIDTH) / 2;
 
-  function selectFromPoint(x: number, y: number) {
-    const dx = x - originRef.current.x - RADIUS;
-    const dy = y - originRef.current.y - RADIUS;
-    const angleDeg = (Math.atan2(-dy, dx) * 180) / Math.PI;
-    const index = indexForAngle(angleDeg, EMOTIONS.length);
-    onChangeRef.current(EMOTIONS[index].value);
-  }
+  const selectedEmotion = EMOTIONS.find(
+    (emotion) => emotion.value === value
+  );
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (_evt, gesture) => {
-        setDragging(true);
-        selectFromPoint(gesture.x0, gesture.y0);
-      },
-      onPanResponderMove: (_evt, gesture) => {
-        selectFromPoint(gesture.moveX, gesture.moveY);
-      },
-      onPanResponderRelease: () => setDragging(false),
-      onPanResponderTerminate: () => setDragging(false),
-    })
-  ).current;
+  // Move the tapped character into the center.
+  function selectEmotion(index: number) {
+    onChange(EMOTIONS[index].value);
 
-  function handleLayout() {
-    containerRef.current?.measure((_x, _y, _w, _h, pageX, pageY) => {
-      originRef.current = { x: pageX, y: pageY };
+    scrollRef.current?.scrollTo({
+      x: index * ITEM_WIDTH,
+      animated: true,
     });
   }
 
   return (
     <View style={styles.container}>
-      <View
-        ref={containerRef}
-        onLayout={handleLayout}
-        {...panResponder.panHandlers}
-        style={[styles.wheelWrap, { width: WHEEL_WIDTH, height: WHEEL_HEIGHT }]}>
-        <Image
-          source={require('@/assets/images/emotions/wheel.png')}
-          style={{ width: WHEEL_WIDTH, height: WHEEL_HEIGHT }}
-          resizeMode="contain"
-        />
-        {EMOTIONS.map((e, i) => {
-          const angleDeg = angleForIndex(i, EMOTIONS.length);
-          const isSelected = value === e.value;
-          const size = isSelected ? ICON_SIZE_SELECTED : ICON_SIZE;
-          const pos = positionFor(angleDeg, ICON_ARC_RADIUS, size);
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={ITEM_WIDTH}
+        decelerationRate="fast"
+        style={{ width: carouselWidth }}
+        contentContainerStyle={{
+          paddingHorizontal: Math.max(0, sidePadding),
+        }}
+        onScroll={(event) => {
+          const scrollPosition = event.nativeEvent.contentOffset.x;
+          const index = Math.round(scrollPosition / ITEM_WIDTH);
+
+          if (index >= 0 && index < EMOTIONS.length) {
+            if (EMOTIONS[index].value !== value) {
+              onChange(EMOTIONS[index].value);
+            }
+          }
+        }}
+        scrollEventThrottle={16}
+      >
+        {EMOTIONS.map((emotion, index) => {
+          const isSelected = value === emotion.value;
+
+          let characterSize = UNSELECTED_SIZE;
+
+          if (isSelected) {
+            characterSize = SELECTED_SIZE;
+          }
+
           return (
             <Pressable
-              key={e.value}
-              onPress={() => onChange(e.value)}
-              style={[styles.iconSlot, pos]}
-              hitSlop={8}
-              testID={`emotion-icon-${e.value}`}>
-              <EmotionCharacter emotion={e.value} size={size} />
+              key={emotion.value}
+              onPress={() => selectEmotion(index)}
+              style={styles.characterSlot}
+              accessibilityRole="button"
+              accessibilityLabel={emotion.label}
+              accessibilityState={{ selected: isSelected }}
+            >
+              <EmotionCharacter
+                emotion={emotion.value}
+                size={characterSize}
+              />
             </Pressable>
           );
         })}
+      </ScrollView>
 
-        {value && (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.knob,
-              positionFor(knobAngle, ICON_ARC_RADIUS, KNOB_SIZE),
-              { borderColor: HomeTheme.accent },
-              dragging && styles.knobActive,
-            ]}
-          />
-        )}
-      </View>
-
-      <View style={styles.centerCharacter}>
-        {selected ? (
-          <>
-            <EmotionCharacter emotion={selected.value} size={96} />
-            <View style={[styles.labelPill, { borderColor: HomeTheme.accent }]}>
-              <ThemedText type="smallBold">{selected.label}</ThemedText>
-            </View>
-          </>
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            Tap or drag to pick how you feel
+      {selectedEmotion ? (
+        <View style={styles.labelPill}>
+          <ThemedText type="smallBold">
+            {selectedEmotion.label}
           </ThemedText>
-        )}
-      </View>
+        </View>
+      ) : (
+        <ThemedText type="small">
+          Swipe or tap to choose an emotion
+        </ThemedText>
+      )}
     </View>
   );
 }
@@ -141,39 +111,22 @@ export function EmotionWheel({ value, onChange }: EmotionWheelProps) {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
-  wheelWrap: {
-    position: 'relative',
-  },
-  iconSlot: {
-    position: 'absolute',
+
+  characterSlot: {
+    width: ITEM_WIDTH,
+    height: 180,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  knob: {
-    position: 'absolute',
-    width: KNOB_SIZE,
-    height: KNOB_SIZE,
-    borderRadius: KNOB_SIZE / 2,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 3,
-  },
-  knobActive: {
-    transform: [{ scale: 1.15 }],
-  },
-  centerCharacter: {
-    alignItems: 'center',
-    minHeight: 120,
-    justifyContent: 'center',
-    gap: 4,
-  },
+
   labelPill: {
-    marginTop: 4,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.half,
-    borderRadius: Spacing.five,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    borderRadius: 30,
     borderWidth: 1,
+    borderColor: HomeTheme.accent,
     backgroundColor: '#FFFFFF',
   },
 });

@@ -30,10 +30,12 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.base,
-        isSolid ? { backgroundColor: color } : { borderColor: color, borderWidth: 2 },
-        (disabled || loading) && styles.disabled,
-        pressed && styles.pressed,
+        isSolid
+          ? { backgroundColor: color }
+          : { backgroundColor: '#FFFFFF', borderColor: color, borderWidth: 2 },
         style,
+        (disabled || loading) && { opacity: 1 },
+        pressed && styles.pressed,
       ]}>
       {loading ? (
         <ActivityIndicator color={isSolid ? '#FFFFFF' : color} />
@@ -58,7 +60,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 1,
+    backgroundColor: '#ADC6F7',
   },
   pressed: {
     opacity: 0.85,
