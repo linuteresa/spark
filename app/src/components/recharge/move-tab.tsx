@@ -55,11 +55,14 @@ export function MoveTab() {
         <Pressable
           key={prompt.id}
           onPress={() => setActive(prompt)}
-          style={[styles.card, { backgroundColor: RechargeTheme.card }]}>
+          style={styles.card}>
           <MoveAnimation kind={prompt.kind} size={56} />
           <View style={styles.cardText}>
-            <ThemedText type="smallBold">{prompt.label}</ThemedText>
-            <ThemedText type="small" style={{ color: RechargeTheme.textSecondary }}>
+            <ThemedText type="smallBold" style={styles.cardTitle}>
+              {prompt.label}
+            </ThemedText>
+
+            <ThemedText type="small" style={styles.cardDuration}>
               {prompt.seconds}s
             </ThemedText>
           </View>
@@ -71,18 +74,33 @@ export function MoveTab() {
 
 const styles = StyleSheet.create({
   list: {
-    gap: Spacing.three,
+    gap: 16,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: Spacing.four,
-    padding: Spacing.three,
+    gap: 20,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFBF00',
+    borderWidth: 1.5,
+    paddingHorizontal: 20,
+    paddingVertical: 24,
   },
   cardText: {
     flex: 1,
     gap: Spacing.one,
+  },
+  cardTitle: {
+    fontSize: 15,
+    lineHeight: 24,
+    fontWeight: '700',
+    color: '#000000',
+  },
+  cardDuration: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: RechargeTheme.textSecondary,
   },
   timerContainer: {
     alignItems: 'center',

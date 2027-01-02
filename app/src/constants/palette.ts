@@ -10,7 +10,8 @@ export const HomeTheme = {
 };
 
 export const RechargeTheme = {
-  background: '#FBE9A8',
+  background: '#FFFEFB',
+  gradientTop: '#FEF7E5',
   card: '#FDF3D0',
   accent: '#8A6D1D',
   accentSoft: '#FFF6DD',

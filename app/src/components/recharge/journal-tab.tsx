@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,9 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { EMOTIONS, type Emotion, type JournalEntry } from '@/lib/types';
-
+  
 const PROMPTS: Record<Emotion, string> = {
-  anxious: "What's the smallest part of this you could name right now?",
+  anxious: "What's worrying you, and what is within your control?",
   sad: 'What would feel gentle to do for yourself today?',
   frustrated: 'What is frustrating you, and what could help?',
   calm: 'What is helping you feel peaceful today?',
@@ -18,14 +18,27 @@ const PROMPTS: Record<Emotion, string> = {
 };
 
 interface MinimalSpeechRecognitionEvent {
-  results: { [index: number]: { [index: number]: { transcript: string } } };
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: {
+      isFinal: boolean;
+      [index: number]: { transcript: string };
+    };
+  };
 }
 
 interface MinimalSpeechRecognition {
   lang: string;
+  continuous: boolean;
+  interimResults: boolean;
   start: () => void;
+  stop: () => void;
+  abort: () => void;
   onresult: ((event: MinimalSpeechRecognitionEvent) => void) | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
 }
 
 function formatDate(iso: string): string {
@@ -39,31 +52,75 @@ function formatDate(iso: string): string {
 
 function useWebDictation(onResult: (text: string) => void) {
   const [listening, setListening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const recognitionRef = useRef<MinimalSpeechRecognition | null>(null);
+
   const supported =
     Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
     ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window);
 
   function start() {
-    if (!supported) return;
+    if (!supported || recognitionRef.current) return;
+
+    const browser = window as unknown as {
+      webkitSpeechRecognition?: new () => MinimalSpeechRecognition;
+      SpeechRecognition?: new () => MinimalSpeechRecognition;
+    };
+
     const Recognition =
-      (window as unknown as { webkitSpeechRecognition?: new () => MinimalSpeechRecognition })
-        .webkitSpeechRecognition ??
-      (window as unknown as { SpeechRecognition?: new () => MinimalSpeechRecognition }).SpeechRecognition;
+      browser.webkitSpeechRecognition ?? browser.SpeechRecognition;
+
     if (!Recognition) return;
 
     const recognition = new Recognition();
+
     recognition.lang = 'en-US';
-    recognition.onresult = (event: MinimalSpeechRecognitionEvent) => {
-      const transcript = event.results[0]?.[0]?.transcript ?? '';
-      onResult(transcript);
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          const text = event.results[i][0].transcript.trim();
+          if (text) onResult(text);
+        }
+      }
     };
-    recognition.onend = () => setListening(false);
-    recognition.start();
-    setListening(true);
+
+    recognition.onstart = () => setListening(true);
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setListening(false);
+    };
+
+    recognition.onerror = (event) => setError(event.error);
+
+    recognitionRef.current = recognition;
+    setError(null);
+
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setError('Unable to start microphone.');
+    }
   }
 
-  return { supported, listening, start };
+  function stop() {
+    recognitionRef.current?.stop();
+  }
+
+  function cancel() {
+    recognitionRef.current?.abort();
+  }
+
+  useEffect(() => {
+    return () => recognitionRef.current?.abort();
+  }, []);
+
+  return { supported, listening, error, start, stop, cancel };
 }
 
 export function JournalTab() {
@@ -75,32 +132,93 @@ export function JournalTab() {
   const [promptUsed, setPromptUsed] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const dictation = useWebDictation((text) => setBody((prev) => (prev ? `${prev} ${text}` : text)));
+  const [publishEntry, setPublishEntry] =
+  useState<JournalEntry | null>(null);
 
-  async function load() {
+  const [editingEntry, setEditingEntry] =
+  useState<JournalEntry | null>(null);
+
+  const [deleteEntry, setDeleteEntry] =
+  useState<JournalEntry | null>(null);
+
+  const dictation = useWebDictation((text) => setBody((prev) => (prev ? `${prev} ${text}` : text)));
+  
+  const load = useCallback(async () => {
     if (!session) return;
-    setLoading(true);
-    const { data } = await supabase
+
+    await supabase
       .from('journal_entry')
       .select('*')
-      .order('created_at', { ascending: false });
-    setEntries((data as JournalEntry[]) ?? []);
-    setLoading(false);
-  }
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        setEntries((data as JournalEntry[]) ?? []);
+        setLoading(false);
+      });
+  }, [session]);
 
   useEffect(() => {
     load();
-  }, [session]);
+  }, [load]);
+
+  function editEntry(entry: JournalEntry) {
+  setEditingEntry(entry);
+  setBody(entry.body);
+  setPromptUsed(entry.prompt_used ?? null);
+  setComposing(true);
+}
+  async function confirmDelete() {
+    if (!session || !deleteEntry) return;
+
+    const { error } = await supabase
+      .from('journal_entry')
+      .delete()
+      .eq('id', deleteEntry.id)
+      .eq('user_id', session.user.id)
+      .select('id')
+      .single();
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setDeleteEntry(null);
+    await load();
+  }
 
   async function save() {
     if (!session || !body.trim()) return;
     setSaving(true);
     try {
-      await supabase.from('journal_entry').insert({
+    if (editingEntry) {
+      const { error } = await supabase
+        .from('journal_entry')
+        .update({
+          body: body.trim(),
+          prompt_used: promptUsed,
+        })
+        .eq('id', editingEntry.id)
+        .eq('user_id', session.user.id);
+
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+    } else {
+      const { error } = await supabase.from('journal_entry').insert({
         user_id: session.user.id,
         body: body.trim(),
         prompt_used: promptUsed,
       });
+
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+    }
+
+    setEditingEntry(null);
+
       setBody('');
       setPromptUsed(null);
       setComposing(false);
@@ -133,36 +251,45 @@ export function JournalTab() {
         <TextInput
           value={body}
           onChangeText={setBody}
-          placeholder="Write it out…"
+          placeholder="Give your entry a title if you'd like, or simply start writing…"
           multiline
-          style={[styles.textArea, { backgroundColor: RechargeTheme.card }]}
+          style={styles.textArea}
         />
 
         {dictation.supported && (
           <Button
-            label={dictation.listening ? 'Listening…' : '🎤 Dictate'}
-            onPress={dictation.start}
+            label={dictation.listening ? 'Stop Mic' : 'Start Mic'}
+            onPress={dictation.listening ? dictation.stop : dictation.start}
             variant="outline"
-            color={RechargeTheme.accent}
-            disabled={dictation.listening}
+            color={dictation.listening ? '#D64545' : '#0075FF'}
           />
+        )}
+
+        {dictation.error && (
+          <ThemedText type="small" style={{ color: '#D64545' }}>
+            Microphone error: {dictation.error}
+          </ThemedText>
         )}
 
         <View style={styles.composerActions}>
           <Button
             label="Cancel"
-            onPress={() => setComposing(false)}
+            onPress={() => {
+            dictation.cancel();
+            setEditingEntry(null);
+            setComposing(false);
+          }}
             variant="outline"
-            color={RechargeTheme.accent}
+            color="#B5B5B5"
             style={styles.flexButton}
           />
           <Button
             label="Save entry"
             onPress={save}
             loading={saving}
-            disabled={!body.trim()}
-            color={RechargeTheme.accent}
-            style={styles.flexButton}
+            disabled={!body.trim() || dictation.listening}
+            color="#0075FF"
+            style={styles.saveButton}
           />
         </View>
       </View>
@@ -171,7 +298,16 @@ export function JournalTab() {
 
   return (
     <View style={styles.list}>
-      <Button label="+ Add new entry" onPress={() => setComposing(true)} color={RechargeTheme.accent} />
+      <Button
+        label="+ Add new entry"
+        onPress={() => {
+          setEditingEntry(null);
+          setBody('');
+          setPromptUsed(null);
+          setComposing(true);
+        }}
+        color="#0075FF"
+      />
 
       {loading && <ActivityIndicator />}
 
@@ -182,13 +318,122 @@ export function JournalTab() {
       )}
 
       {entries.map((entry) => (
-        <View key={entry.id} style={[styles.entryCard, { backgroundColor: RechargeTheme.card }]}>
-          <ThemedText type="small" style={{ color: RechargeTheme.textSecondary }}>
-            {formatDate(entry.created_at)}
+        <View key={entry.id} style={styles.entryCard}>
+          <ThemedText style={styles.entryPreview} numberOfLines={2}>
+            {entry.body}
           </ThemedText>
-          <ThemedText type="default">{entry.body}</ThemedText>
+
+          <View style={styles.entryFooter}>
+            <ThemedText style={styles.entryDate}>
+              {formatDate(entry.created_at)}
+            </ThemedText>
+
+            <View style={styles.entryActions}>
+              <Pressable
+                style={styles.actionChip}
+                onPress={() => setPublishEntry(entry)}>
+                <ThemedText style={styles.actionText}>
+                  Publish
+                </ThemedText>
+              </Pressable>
+
+              <Pressable
+                style={styles.actionChip}
+                onPress={() => editEntry(entry)}>
+                <ThemedText style={styles.actionText}>
+                  Edit
+                </ThemedText>
+              </Pressable>
+
+              <Pressable
+                style={styles.actionChip}
+                onPress={() => setDeleteEntry(entry)}>
+                <ThemedText style={[styles.actionText, { color: '#D64545' }]}>
+                  Delete
+                </ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        
         </View>
       ))}
+
+      <Modal
+        visible={publishEntry !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPublishEntry(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <ThemedText style={styles.modalTitle}>
+              Are you sure?
+            </ThemedText>
+
+            <ThemedText style={styles.modalMessage}>
+              Are you sure you want to share your entire journal
+              entry on the Social Hub Campus Feed?
+            </ThemedText>
+
+            <ThemedText style={styles.modalMessage}>
+              Your entry will be posted anonymously. Please make
+              sure it does not contain any identifying information.
+            </ThemedText>
+
+            <View style={styles.composerActions}>
+              <Button
+                label="Cancel"
+                variant="outline"
+                color="#B5B5B5"
+                onPress={() => setPublishEntry(null)}
+                style={styles.flexButton}
+              />
+
+              <Button
+                label="Publish"
+                color="#0075FF"
+                onPress={() => {}}
+                disabled
+                style={styles.saveButton}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+  visible={deleteEntry !== null}
+  transparent
+  animationType="fade"
+  onRequestClose={() => setDeleteEntry(null)}>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalCard}>
+      <ThemedText style={styles.modalTitle}>
+        Are you sure?
+      </ThemedText>
+
+      <ThemedText style={styles.modalMessage}>
+        Are you sure you want to delete this journal entry?
+        This action cannot be undone.
+      </ThemedText>
+
+      <View style={styles.composerActions}>
+        <Button
+          label="Cancel"
+          variant="outline"
+          color="#B5B5B5"
+          onPress={() => setDeleteEntry(null)}
+          style={styles.flexButton}
+        />
+
+        <Button
+          label="Delete"
+          color="#D64545"
+          onPress={confirmDelete}
+          style={styles.saveButton}
+        />
+      </View>
+    </View>
+  </View>
+</Modal>
     </View>
   );
 }
@@ -198,9 +443,39 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   entryCard: {
-    borderRadius: Spacing.four,
-    padding: Spacing.three,
-    gap: Spacing.one,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#B5B5B5',
+    borderRadius: 24,
+    padding: 16,
+    gap: 12,
+  },
+  entryPreview: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#000000',
+  },
+  entryFooter: {
+    gap: 10,
+  },
+  entryDate: {
+    fontSize: 14,
+    color: RechargeTheme.textSecondary,
+  },
+  entryActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
+  actionChip: {
+    backgroundColor: '#EEEEEE',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  actionText: {
+    fontSize: 13,
+    color: '#333333',
   },
   composer: {
     gap: Spacing.three,
@@ -216,10 +491,16 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.five,
   },
   textArea: {
-    borderRadius: Spacing.three,
-    padding: Spacing.three,
-    minHeight: 120,
+    borderRadius: 16,
+    padding: 16,
+    minHeight: 150,
     textAlignVertical: 'top',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#B5B5B5',
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#000000',
   },
   composerActions: {
     flexDirection: 'row',
@@ -227,5 +508,36 @@ const styles = StyleSheet.create({
   },
   flexButton: {
     flex: 1,
+  },
+  saveButton: {
+    flex: 1.2,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    padding: 24,
+    gap: 16,
+  },
+  modalTitle: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: '#000000',
+  },
+modalMessage: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#555555',
+    textAlign: 'center',
   },
 });
