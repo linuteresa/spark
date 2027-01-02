@@ -38,7 +38,10 @@ export function PillarStep({ value, onChange, onNext, onBack }: PillarStepProps)
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.three,
+    paddingHorizontal: 40,
+    paddingTop: 30,
   },
+  
   heading: {
     textAlign: 'center',
     marginBottom: Spacing.two,

@@ -1,16 +1,27 @@
 import { Tabs } from 'expo-router';
-import { Image, StyleSheet, type ColorValue, type ImageSourcePropType } from 'react-native';
+import type { ColorValue } from 'react-native';
 
-const ICONS: Record<string, ImageSourcePropType> = {
-  'check-in': require('@/assets/images/nav/check-in.png'),
-  recharge: require('@/assets/images/nav/recharge.png'),
-  index: require('@/assets/images/nav/home.png'),
-  'social-hub': require('@/assets/images/nav/social-hub.png'),
-  profile: require('@/assets/images/nav/profile.png'),
+import CheckInIcon from '@/assets/images/nav/f-check-in.svg';
+import RechargeIcon from '@/assets/images/nav/f-recharge.svg';
+import HomeIcon from '@/assets/images/nav/f-home.svg';
+import SocialHubIcon from '@/assets/images/nav/f-social-hub.svg';
+import ProfileIcon from '@/assets/images/nav/f-profile.svg';
+
+const ICONS = {
+  'check-in': CheckInIcon,
+  recharge: RechargeIcon,
+  index: HomeIcon,
+  'social-hub': SocialHubIcon,
+  profile: ProfileIcon,
 };
 
-function TabIcon({ route, color }: { route: string; color: ColorValue }) {
-  return <Image source={ICONS[route]} style={[styles.icon, { tintColor: color }]} resizeMode="contain" />;
+function TabIcon({ route, color }: {
+  route: keyof typeof ICONS;
+  color: ColorValue;
+}) {
+  const Icon = ICONS[route];
+
+  return <Icon width={24} height={24} color={color} />;
 }
 
 export default function TabsLayout() {
@@ -18,9 +29,27 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#5B8DEF',
-        tabBarInactiveTintColor: '#9AA3B2',
-        tabBarStyle: { backgroundColor: '#FFFFFF' },
+        tabBarActiveTintColor: '#0068D9',
+        tabBarInactiveTintColor: '#000000',
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          position: 'absolute',
+          paddingTop: 8,
+          paddingHorizontal: 16,
+          bottom: 20,
+          left: 16,
+          right: 16,
+          borderRadius: 40,
+          height: 72,
+          borderTopWidth: 0,
+          boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.25)',
+        },
+
+        tabBarLabelStyle: {
+          marginTop: 4,
+          fontSize: 10,
+          fontFamily: 'PlusJakartaSans_500Medium',
+        },
       }}>
       <Tabs.Screen
         name="check-in"
@@ -45,10 +74,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  icon: {
-    width: 24,
-    height: 24,
-  },
-});

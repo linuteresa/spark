@@ -1,14 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-
-import { RechargeTheme } from '@/constants/palette';
 
 export type MoveKind = 'stretch' | 'shoulders' | 'walk' | 'shake';
 
 const STAGE_SIZE = 140;
+const CHARACTER_COLOR = '#FFBF00';
 
 function useLoop(config: Animated.TimingAnimationConfig[]) {
-  const value = useRef(new Animated.Value(0)).current;
+  const [value] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence(config.map((c) => Animated.timing(value, c))));
@@ -129,21 +128,21 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: RechargeTheme.accent,
+    backgroundColor: CHARACTER_COLOR,
     marginBottom: 4,
   },
   torso: {
     width: 14,
     height: 44,
     borderRadius: 7,
-    backgroundColor: RechargeTheme.accent,
+    backgroundColor: CHARACTER_COLOR,
   },
   hand: {
     position: 'absolute',
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: RechargeTheme.accentSoft,
+    backgroundColor: CHARACTER_COLOR,
     top: 44,
   },
   handLeft: {

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { RechargeTheme } from '@/constants/palette';
 import { Spacing } from '@/constants/theme';
+const BreathingCharacter = require('@/assets/images/recharge/breathing-character.png');
 
 interface BreathingPattern {
   id: string;
@@ -48,7 +48,7 @@ const PATTERNS: BreathingPattern[] = [
 
 function BreathingVisual({ pattern, onExit }: { pattern: BreathingPattern; onExit: () => void }) {
   const [phaseIndex, setPhaseIndex] = useState(0);
-  const scale = useRef(new Animated.Value(0.6)).current;
+  const [scale] = useState(() => new Animated.Value(0.6));
 
   useEffect(() => {
     let cancelled = false;
@@ -90,16 +90,23 @@ function BreathingVisual({ pattern, onExit }: { pattern: BreathingPattern; onExi
 
   return (
     <View style={styles.visualContainer}>
-      <Animated.View
+      <Animated.Image
+        source={BreathingCharacter}
         style={[
-          styles.circle,
-          { backgroundColor: RechargeTheme.accentSoft, transform: [{ scale }] },
+          styles.breathingCharacter,
+          { transform: [{ scale }] },
         ]}
+        resizeMode="contain"
       />
       <ThemedText type="subtitle" style={styles.phaseLabel}>
         {pattern.phases[phaseIndex].label}
       </ThemedText>
-      <Button label="Done" onPress={onExit} color={RechargeTheme.accent} />
+
+      <ThemedText style={styles.patternLabel}>
+        {pattern.label} {pattern.phases.map((phase) => phase.seconds).join('–')}
+      </ThemedText>
+
+      <Button label="Done" onPress={onExit} color="#0075FF" />
     </View>
   );
 }
@@ -117,9 +124,12 @@ export function BreatheTab() {
         <Pressable
           key={pattern.id}
           onPress={() => setActive(pattern)}
-          style={[styles.card, { backgroundColor: RechargeTheme.card }]}>
+          style={({ pressed }) => [
+            styles.card,
+            pressed && styles.cardSelected,
+          ]}>
           <ThemedText type="smallBold">{pattern.label}</ThemedText>
-          <ThemedText type="small" style={{ color: RechargeTheme.textSecondary }}>
+          <ThemedText type="small" style={{ color: '#666666' }}>
             {pattern.description}
           </ThemedText>
         </Pressable>
@@ -130,25 +140,41 @@ export function BreatheTab() {
 
 const styles = StyleSheet.create({
   list: {
-    gap: Spacing.three,
+    gap: 18,
   },
   card: {
-    borderRadius: Spacing.four,
-    padding: Spacing.four,
-    gap: Spacing.one,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: '#B5B5B5',
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+    gap: 6,
+  },
+  cardSelected: {
+    borderColor: '#E8B900',
+    borderWidth: 2,
   },
   visualContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.five,
     paddingVertical: Spacing.six,
+    marginTop: -70,
   },
-  circle: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
+  breathingCharacter: {
+    width: 280,
+    height: 280,
   },
   phaseLabel: {
     textAlign: 'center',
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#000000',
+  },
+  patternLabel: {
+    textAlign: 'center',
+    fontSize: 16,
+    color: '#999999',
   },
 });

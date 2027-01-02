@@ -1,4 +1,4 @@
-export type Emotion = 'anxious' | 'sad' | 'foggy' | 'restless' | 'okay' | 'happy';
+export type Emotion = 'anxious' | 'sad' | 'frustrated' | 'calm' | 'happy';
 
 export type Pillar = 'social' | 'education' | 'career' | 'health_personal';
 
@@ -146,12 +146,11 @@ export interface PointsLedgerEntry {
 }
 
 export const EMOTIONS: { value: Emotion; label: string }[] = [
+  { value: 'happy', label: 'Happy' },
   { value: 'anxious', label: 'Anxious' },
   { value: 'sad', label: 'Sad' },
-  { value: 'foggy', label: 'Foggy' },
-  { value: 'restless', label: 'Restless' },
-  { value: 'okay', label: 'Okay' },
-  { value: 'happy', label: 'Happy' },
+  { value: 'frustrated', label: 'Frustrated' },
+  { value: 'calm', label: 'Calm' },
 ];
 
 export const PILLARS: { value: Pillar; label: string; description: string }[] = [
